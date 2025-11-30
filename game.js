@@ -81,6 +81,11 @@ let shieldActive = false; // Si le bouclier est actif
 let shieldTime = 0; // Temps restant du bouclier
 let hammerActive = false; // Si le marteau est actif
 let hammerDistance = 0; // Distance de destruction du marteau
+let slowMoActive = false; // Si le ralentissement du temps est actif
+let slowMoTime = 0; // Temps restant du ralentissement
+let ghostActive = false; // Si le mode fantôme est actif
+let ghostTime = 0; // Temps restant du fantôme
+let bombs = []; // Bombes actives
 
 // Démarrer le jeu avec la difficulté choisie
 difficultyButtons.forEach(button => {
@@ -182,8 +187,9 @@ function createParticles(x, y, color) {
 
 // Créer un power-up
 function createPowerUp() {
-    const type = Math.random() > 0.5 ? 'shield' : 'hammer';
-    const yPos = Math.random() * (canvas.height - 200) + 100; // Position aléatoire entre les limites
+    const types = ['shield', 'hammer', 'slowmo', 'ghost'];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const yPos = Math.random() * (canvas.height - 200) + 100;
     
     powerUps.push({
         x: canvas.width,
@@ -192,6 +198,20 @@ function createPowerUp() {
         height: 30,
         type: type,
         collected: false
+    });
+}
+
+// Créer une bombe
+function createBomb() {
+    const yPos = Math.random() * (canvas.height - 200) + 100;
+    
+    bombs.push({
+        x: canvas.width,
+        y: yPos,
+        width: 25,
+        height: 25,
+        timer: 2000, // 2 secondes avant explosion
+        exploded: false
     });
 }
 
@@ -205,8 +225,11 @@ function update() {
         return;
     }
     
+    // Vitesse effective (ralentie si slowmo actif)
+    const effectiveSpeed = slowMoActive ? gameSpeed * 0.5 : gameSpeed;
+    
     // Défilement du fond
-    bgOffset -= gameSpeed * 0.5;
+    bgOffset -= effectiveSpeed * 0.5;
     
     // Ajouter à la traînée
     player.trail.push({ x: player.x, y: player.y });
@@ -287,6 +310,11 @@ function update() {
         createPowerUp();
     }
     
+    // Créer de nouvelles bombes
+    if (Math.random() < 0.003) {
+        createBomb();
+    }
+    
     // Décrémenter le temps du bouclier
     if (shieldActive) {
         shieldTime -= 16;
@@ -295,9 +323,25 @@ function update() {
         }
     }
     
+    // Décrémenter le temps du slowmo
+    if (slowMoActive) {
+        slowMoTime -= 16;
+        if (slowMoTime <= 0) {
+            slowMoActive = false;
+        }
+    }
+    
+    // Décrémenter le temps du fantôme
+    if (ghostActive) {
+        ghostTime -= 16;
+        if (ghostTime <= 0) {
+            ghostActive = false;
+        }
+    }
+    
     // Déplacer les obstacles
     obstacles.forEach((obstacle, index) => {
-        obstacle.x -= gameSpeed;
+        obstacle.x -= effectiveSpeed;
         
         // Compter le score quand on passe l'obstacle
         if (!obstacle.passed && obstacle.x + obstacle.width < player.x) {
@@ -334,12 +378,15 @@ function update() {
             player.y < obstacle.y + obstacle.height &&
             player.y + player.height > obstacle.y) {
             
-            if (shieldActive) {
-                // Avec le bouclier, détruire l'obstacle
-                createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, '#00ffff');
-                obstacles.splice(index, 1);
+            if (shieldActive || ghostActive) {
+                // Avec le bouclier ou fantôme, détruire/traverser l'obstacle
+                if (shieldActive) {
+                    createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, '#00ffff');
+                    obstacles.splice(index, 1);
+                }
+                // Le fantôme traverse sans détruire
             } else {
-                // Sans bouclier, game over
+                // Sans protection, game over
                 createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff0000');
                 gameOver();
             }
@@ -352,6 +399,11 @@ function update() {
         if (hammerDistance <= 0) {
             hammerActive = false;
         }
+    }
+    
+    // Détruire continuellement les obstacles touchés par la lave
+    if (lavaActive) {
+        destroyObstaclesByLava();
     }
 }
 
@@ -387,8 +439,44 @@ function checkLavaEvent() {
             
             // Supprimer tous les obstacles qui sont trop proches (moins de 160 pixels à droite du joueur)
             obstacles = obstacles.filter(obstacle => obstacle.x > player.x + 160);
+            
+            // Détruire tous les obstacles touchés par la lave
+            destroyObstaclesByLava();
         }, 2000);
     }
+}
+
+// Détruire les obstacles touchés par la lave
+function destroyObstaclesByLava() {
+    if (!lavaActive) return;
+    
+    const lavaTop = canvas.height - 50 - lavaHeight;
+    
+    // Filtrer les obstacles et créer des particules pour ceux qui sont détruits
+    obstacles = obstacles.filter(obstacle => {
+        // Vérifier si l'obstacle touche la lave
+        const obstacleBottom = obstacle.position === 'top' ? obstacle.height : canvas.height - 50;
+        const obstacleTop = obstacle.position === 'top' ? 0 : canvas.height - 50 - obstacle.height;
+        
+        // Si l'obstacle du bas touche la lave
+        if (obstacle.position === 'bottom' && obstacleTop <= lavaTop) {
+            // Créer des particules de destruction
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: obstacle.x + obstacle.width / 2,
+                    y: obstacleTop,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: Math.random() * -8 - 2,
+                    life: 1,
+                    color: '#ff4500',
+                    size: Math.random() * 4 + 2
+                });
+            }
+            return false; // Détruire l'obstacle
+        }
+        
+        return true; // Garder l'obstacle
+    });
 }
 
 // Dessiner le jeu
@@ -502,6 +590,24 @@ function draw() {
     // Dessiner le joueur avec effet de lueur pulsante
     const pulseScale = 1 + Math.sin(Date.now() / 200) * 0.05;
     const pulseOffset = (player.width * pulseScale - player.width) / 2;
+    
+    // Si fantôme actif, rendre semi-transparent
+    if (ghostActive) {
+        ctx.globalAlpha = 0.5;
+        
+        // Effet de particules fantôme
+        if (Math.random() < 0.3) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: -2,
+                vy: (Math.random() - 0.5) * 2,
+                size: Math.random() * 3 + 1,
+                color: '#ffffff',
+                life: 0.5
+            });
+        }
+    }
     
     // Si bouclier actif, ajouter un cercle protecteur
     if (shieldActive) {
@@ -731,7 +837,102 @@ function draw() {
             ctx.lineWidth = 3;
             ctx.strokeRect(powerUp.x + 10, powerUpY + 5, 10, 20);
             ctx.strokeRect(powerUp.x + 4, powerUpY, 22, 12);
+            
+        } else if (powerUp.type === 'slowmo') {
+            // Éclair - ralentissement du temps
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#9400d3';
+            ctx.fillStyle = '#9400d3';
+            
+            // Éclair en zigzag
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#9400d3';
+            ctx.beginPath();
+            ctx.moveTo(powerUp.x + 15, powerUpY + 3);
+            ctx.lineTo(powerUp.x + 10, powerUpY + 12);
+            ctx.lineTo(powerUp.x + 18, powerUpY + 12);
+            ctx.lineTo(powerUp.x + 12, powerUpY + 22);
+            ctx.lineTo(powerUp.x + 20, powerUpY + 22);
+            ctx.lineTo(powerUp.x + 15, powerUpY + 30);
+            ctx.stroke();
+            
+            // Remplissage
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(powerUp.x + 15, powerUpY + 3);
+            ctx.lineTo(powerUp.x + 10, powerUpY + 12);
+            ctx.lineTo(powerUp.x + 18, powerUpY + 12);
+            ctx.lineTo(powerUp.x + 12, powerUpY + 22);
+            ctx.lineTo(powerUp.x + 20, powerUpY + 22);
+            ctx.lineTo(powerUp.x + 15, powerUpY + 30);
+            ctx.fill();
+            
+        } else if (powerUp.type === 'ghost') {
+            // Fantôme
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#ffffff';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            
+            // Corps du fantôme
+            ctx.beginPath();
+            ctx.arc(powerUp.x + 15, powerUpY + 12, 10, Math.PI, 0, false);
+            ctx.lineTo(powerUp.x + 25, powerUpY + 28);
+            ctx.lineTo(powerUp.x + 20, powerUpY + 24);
+            ctx.lineTo(powerUp.x + 15, powerUpY + 28);
+            ctx.lineTo(powerUp.x + 10, powerUpY + 24);
+            ctx.lineTo(powerUp.x + 5, powerUpY + 28);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Yeux
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(powerUp.x + 11, powerUpY + 14, 2, 0, Math.PI * 2);
+            ctx.arc(powerUp.x + 19, powerUpY + 14, 2, 0, Math.PI * 2);
+            ctx.fill();
         }
+        
+        ctx.shadowBlur = 0;
+    });
+    
+    // Dessiner les bombes
+    bombs.forEach(bomb => {
+        if (bomb.exploded) return;
+        
+        const pulse = Math.sin(Date.now() / 100) * 0.2 + 0.8;
+        const bombColor = bomb.timer < 500 ? '#ff0000' : '#ff6600';
+        
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = bombColor;
+        ctx.fillStyle = bombColor;
+        
+        // Corps de la bombe (cercle)
+        ctx.beginPath();
+        ctx.arc(bomb.x + bomb.width / 2, bomb.y + bomb.height / 2, bomb.width / 2 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Mèche
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bomb.x + bomb.width / 2, bomb.y);
+        ctx.lineTo(bomb.x + bomb.width / 2 - 3, bomb.y - 8);
+        ctx.stroke();
+        
+        // Étincelle
+        const sparkle = Math.sin(Date.now() / 50);
+        if (sparkle > 0) {
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(bomb.x + bomb.width / 2 - 3, bomb.y - 8, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Timer
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.ceil(bomb.timer / 1000), bomb.x + bomb.width / 2, bomb.y + bomb.height / 2 + 4);
         
         ctx.shadowBlur = 0;
     });
@@ -957,6 +1158,7 @@ function restartGame() {
     obstacles = [];
     particles = [];
     powerUps = [];
+    bombs = [];
     score = 0;
     gameSpeed = 3;
     baseGameSpeed = 3;
@@ -973,5 +1175,9 @@ function restartGame() {
     shieldTime = 0;
     hammerActive = false;
     hammerDistance = 0;
+    slowMoActive = false;
+    slowMoTime = 0;
+    ghostActive = false;
+    ghostTime = 0;
     gameRunning = false;
 }
