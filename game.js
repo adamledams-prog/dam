@@ -5,6 +5,9 @@ const difficultyButtons = document.querySelectorAll('.difficulty-button');
 const helpButton = document.getElementById('helpButton');
 const helpModal = document.getElementById('helpModal');
 const closeButton = document.getElementById('closeButton');
+const avatarButton = document.getElementById('avatarButton');
+const avatarModal = document.getElementById('avatarModal');
+const closeAvatarButton = document.getElementById('closeAvatarButton');
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -48,6 +51,246 @@ helpModal.addEventListener('click', (e) => {
     }
 });
 
+// Gestion du modal avatar
+let equipButton, skinCards, selectedSkinNameDisplay;
+let tempSelectedSkin = 'classic';
+
+// Initialiser après le chargement du DOM
+window.addEventListener('DOMContentLoaded', () => {
+    equipButton = document.getElementById('equipButton');
+    skinCards = document.querySelectorAll('.skin-card');
+    selectedSkinNameDisplay = document.getElementById('selectedSkinName');
+    
+    // Initialiser tempSelectedSkin avec la valeur actuelle
+    tempSelectedSkin = selectedSkin;
+    
+    // Afficher les pièces
+    updateCoinsDisplay();
+    
+    // Vérifier les difficultés déverrouillées
+    checkLockedDifficulties();
+    
+    // Vérifier les skins déverrouillés
+    checkLockedSkins();
+    
+    // Initialiser l'affichage
+    updateSkinSelection();
+    
+    // Sélectionner un skin
+    skinCards.forEach(card => {
+        card.addEventListener('click', () => {
+            const skinName = card.getAttribute('data-skin');
+            const cost = parseInt(card.getAttribute('data-cost'));
+            const isLocked = card.classList.contains('locked');
+            
+            // Si le skin est verrouillé, tenter de l'acheter
+            if (isLocked && cost) {
+                if (unlockSkin(skinName, cost)) {
+                    // Anim success
+                    card.style.animation = 'pulse 0.5s ease-in-out';
+                    setTimeout(() => {
+                        card.style.animation = '';
+                        // Sélectionner automatiquement après achat
+                        tempSelectedSkin = skinName;
+                        updateSkinSelection();
+                    }, 500);
+                } else {
+                    // Pas assez de pièces
+                    card.style.animation = 'shake 0.5s ease-in-out';
+                    setTimeout(() => {
+                        card.style.animation = '';
+                    }, 500);
+                    playErrorSound();
+                }
+            } else if (!isLocked) {
+                // Si déverrouillé, sélectionner
+                tempSelectedSkin = skinName;
+                updateSkinSelection();
+                console.log('Skin sélectionné:', tempSelectedSkin);
+            }
+        });
+    });
+    
+    // Équiper le skin sélectionné
+    if (equipButton) {
+        equipButton.addEventListener('click', () => {
+            // Vérifier que le skin est déverrouillé
+            if (unlockedSkins.includes(tempSelectedSkin)) {
+                selectedSkin = tempSelectedSkin;
+                updateSkinSelection();
+                avatarModal.style.display = 'none';
+                playPopSound();
+                console.log('Skin équipé:', selectedSkin);
+            } else {
+                playErrorSound();
+            }
+        });
+    }
+});
+
+// Ouvrir le modal avatar
+avatarButton.addEventListener('click', () => {
+    avatarModal.style.display = 'flex';
+    tempSelectedSkin = selectedSkin;
+    updateSkinSelection();
+    playPopSound();
+});
+
+// Fermer le modal avatar
+closeAvatarButton.addEventListener('click', () => {
+    avatarModal.style.display = 'none';
+});
+
+avatarModal.addEventListener('click', (e) => {
+    if (e.target === avatarModal) {
+        avatarModal.style.display = 'none';
+    }
+});
+
+// Mettre à jour l'affichage des pièces
+function updateCoinsDisplay() {
+    const coinCountElement = document.getElementById('coinCount');
+    if (coinCountElement) {
+        coinCountElement.textContent = coins;
+        // Animation de gain
+        coinCountElement.style.transform = 'scale(1.2)';
+        setTimeout(() => {
+            coinCountElement.style.transform = 'scale(1)';
+        }, 200);
+    }
+}
+
+// Ajouter des pièces
+function addCoins(amount) {
+    coins += amount;
+    localStorage.setItem('damsCoins', coins);
+    updateCoinsDisplay();
+    
+    // Effet sonore
+    playCoinSound();
+}
+
+// Son de pièce
+function playCoinSound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(1200, audioContext.currentTime + 0.1);
+    
+    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.2);
+}
+
+// Son d'erreur
+function playErrorSound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2);
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
+}
+
+// Calculer les pièces gagnées selon le score et la difficulté
+function calculateCoinsEarned(finalScore, difficulty) {
+    let coinsEarned = 0;
+    
+    if (difficulty === 'Facile') {
+        if (finalScore >= 20) {
+            coinsEarned = 2; // Seulement 2 pièces pour 20+ points
+        } else if (finalScore >= 10) {
+            coinsEarned = 1; // 1 pièce pour 10-19 points
+        }
+    } else if (difficulty === 'Moyen') {
+        if (finalScore >= 20) {
+            coinsEarned = 4; // Seulement 4 pièces pour 20+ points
+        } else if (finalScore >= 10) {
+            coinsEarned = 2; // 2 pièces pour 10-19 points
+        }
+    } else if (difficulty === 'Difficile') {
+        if (finalScore >= 20) {
+            coinsEarned = 6; // Seulement 6 pièces pour 20+ points
+        } else if (finalScore >= 10) {
+            coinsEarned = 3; // 3 pièces pour 10-19 points
+        }
+    } else if (difficulty === 'Impossible') {
+        if (finalScore >= 20) {
+            coinsEarned = 8; // Seulement 8 pièces pour 20+ points
+        } else if (finalScore >= 10) {
+            coinsEarned = 4; // 4 pièces pour 10-19 points
+        }
+    } else if (difficulty === '💀 HARDCORE 💀' || difficulty === 'Hardcore') {
+        if (finalScore >= 20) {
+            coinsEarned = 8; // Seulement 8 pièces pour 20+ points
+        } else if (finalScore >= 10) {
+            coinsEarned = 4; // 4 pièces pour 10-19 points
+        }
+    }
+    
+    return coinsEarned;
+}
+
+// Mettre à jour l'affichage de la sélection
+function updateSkinSelection() {
+    if (!skinCards || skinCards.length === 0) return;
+    
+    skinCards.forEach(card => {
+        card.classList.remove('active');
+        const badge = card.querySelector('.equipped-badge');
+        if (badge) badge.remove();
+        
+        if (card.getAttribute('data-skin') === tempSelectedSkin) {
+            card.classList.add('active');
+        }
+        
+        if (card.getAttribute('data-skin') === selectedSkin) {
+            const newBadge = document.createElement('span');
+            newBadge.className = 'equipped-badge';
+            newBadge.textContent = '✓ Équipé';
+            card.appendChild(newBadge);
+        }
+    });
+    
+    // Mettre à jour le nom affiché
+    if (selectedSkinNameDisplay) {
+        const skinNames = {
+            'classic': 'Classique',
+            'fire': 'Feu',
+            'ice': 'Glace',
+            'gold': 'Or',
+            'rainbow': 'Arc-en-ciel',
+            'shadow': 'Ombre',
+            'electric': 'Électrique',
+            'toxic': 'Toxique',
+            'crystal': 'Cristal',
+            'blood': 'Sang',
+            'ocean': 'Océan',
+            'lava': 'Lave'
+        };
+        
+        selectedSkinNameDisplay.textContent = skinNames[tempSelectedSkin] || 'Classique';
+    }
+}
+
 // Variables du jeu
 let player = {
     x: 100,
@@ -69,6 +312,7 @@ let gameSpeed = 3;
 let baseGameSpeed = 3; // Vitesse de base choisie (ne change pas)
 let difficultyName = ''; // Nom de la difficulté
 let gameRunning = false;
+let gameEnded = false; // Si le jeu est terminé (pour afficher l'écran de game over)
 let gravityDirection = 1; // 1 = bas, -1 = haut
 let worldRotation = 0; // Rotation du monde en degrés
 let bgOffset = 0; // Défilement du fond
@@ -80,29 +324,210 @@ let frozenTime = 0; // Temps de gel après le message
 let shieldActive = false; // Si le bouclier est actif
 let shieldTime = 0; // Temps restant du bouclier
 let hammerActive = false; // Si le marteau est actif
-let hammerDistance = 0; // Distance de destruction du marteau
+let hammerRadius = 0; // Rayon de destruction du marteau
 let slowMoActive = false; // Si le ralentissement du temps est actif
 let slowMoTime = 0; // Temps restant du ralentissement
 let ghostActive = false; // Si le mode fantôme est actif
 let ghostTime = 0; // Temps restant du fantôme
 let bombs = []; // Bombes actives
+let hardcoreMode = false; // Mode Hardcore activé
+let selectedSkin = 'classic'; // Skin sélectionné
+let deathCount = 0; // Nombre de morts en mode normal
+let rainbowHue = 0; // Pour l'effet arc-en-ciel
+let coins = parseInt(localStorage.getItem('damsCoins')) || 0; // Pièces du joueur
+let unlockedDifficulties = JSON.parse(localStorage.getItem('damsUnlocked')) || ['Facile', 'Moyen']; // Difficultés déverrouillées
+let unlockedSkins = JSON.parse(localStorage.getItem('damsSkins')) || ['classic']; // Skins déverrouillés
+
+// Fonction pour obtenir la couleur selon le skin
+function getPlayerColor() {
+    switch(selectedSkin) {
+        case 'classic':
+            return '#00ff00';
+        case 'fire':
+            return '#ff4500';
+        case 'ice':
+            return '#00ffff';
+        case 'gold':
+            return '#ffd700';
+        case 'rainbow':
+            rainbowHue = (rainbowHue + 2) % 360;
+            return `hsl(${rainbowHue}, 100%, 50%)`;
+        case 'shadow':
+            return '#2c2c2c';
+        case 'electric':
+            return '#ffff00';
+        case 'toxic':
+            return '#7fff00';
+        case 'crystal':
+            rainbowHue = (rainbowHue + 3) % 360;
+            return `hsl(${(rainbowHue + 180) % 360}, 100%, 50%)`;
+        case 'blood':
+            return '#8b0000';
+        case 'ocean':
+            return '#1e90ff';
+        case 'lava':
+            return '#ff6600';
+        default:
+            return '#00ff00';
+    }
+}
+
+// Vérifier les difficultés verrouillées
+function checkLockedDifficulties() {
+    const hardButton = document.getElementById('hardButton');
+    const impossibleButton = document.getElementById('impossibleButton');
+    const hardcoreButton = document.getElementById('hardcoreButton');
+    
+    if (hardButton) {
+        const isUnlocked = unlockedDifficulties.includes('Difficile');
+        const lockSpan = hardButton.querySelector('.button-lock');
+        const textSpan = hardButton.querySelector('.button-text');
+        
+        if (isUnlocked) {
+            hardButton.classList.remove('locked');
+            if (lockSpan) lockSpan.style.display = 'none';
+            if (textSpan) textSpan.textContent = 'Difficile';
+        } else {
+            hardButton.classList.add('locked');
+            if (lockSpan) lockSpan.style.display = 'inline';
+        }
+    }
+    
+    if (impossibleButton) {
+        const isUnlocked = unlockedDifficulties.includes('Impossible');
+        const lockSpan = impossibleButton.querySelector('.button-lock');
+        const textSpan = impossibleButton.querySelector('.button-text');
+        
+        if (isUnlocked) {
+            impossibleButton.classList.remove('locked');
+            if (lockSpan) lockSpan.style.display = 'none';
+            if (textSpan) textSpan.textContent = 'Impossible';
+        } else {
+            impossibleButton.classList.add('locked');
+            if (lockSpan) lockSpan.style.display = 'inline';
+        }
+    }
+    
+    if (hardcoreButton) {
+        const isUnlocked = unlockedDifficulties.includes('Hardcore');
+        const lockSpan = hardcoreButton.querySelector('.button-lock');
+        const textSpan = hardcoreButton.querySelector('.button-text');
+        
+        if (isUnlocked) {
+            hardcoreButton.classList.remove('locked');
+            if (lockSpan) lockSpan.style.display = 'none';
+            if (textSpan) textSpan.textContent = '💀 HARDCORE 💀';
+        } else {
+            hardcoreButton.classList.add('locked');
+            if (lockSpan) lockSpan.style.display = 'inline';
+        }
+    }
+}
+
+// Vérifier les skins verrouillés
+function checkLockedSkins() {
+    if (!skinCards || skinCards.length === 0) return;
+    
+    skinCards.forEach(card => {
+        const skinName = card.getAttribute('data-skin');
+        const cost = parseInt(card.getAttribute('data-cost'));
+        const lockSpan = card.querySelector('.skin-lock');
+        const isUnlocked = unlockedSkins.includes(skinName);
+        
+        if (cost && !isUnlocked) {
+            card.classList.add('locked');
+            if (lockSpan) lockSpan.style.display = 'block';
+        } else {
+            card.classList.remove('locked');
+            if (lockSpan) lockSpan.style.display = 'none';
+        }
+    });
+}
+
+// Débloquer un skin
+function unlockSkin(skinName, cost) {
+    if (coins >= cost && !unlockedSkins.includes(skinName)) {
+        coins -= cost;
+        localStorage.setItem('damsCoins', coins);
+        unlockedSkins.push(skinName);
+        localStorage.setItem('damsSkins', JSON.stringify(unlockedSkins));
+        updateCoinsDisplay();
+        checkLockedSkins();
+        playCoinSound();
+        return true;
+    }
+    return false;
+}
+
+// Débloquer une difficulté
+function unlockDifficulty(difficultyName, cost) {
+    if (coins >= cost && !unlockedDifficulties.includes(difficultyName)) {
+        coins -= cost;
+        localStorage.setItem('damsCoins', coins);
+        unlockedDifficulties.push(difficultyName);
+        localStorage.setItem('damsUnlocked', JSON.stringify(unlockedDifficulties));
+        updateCoinsDisplay();
+        checkLockedDifficulties();
+        playPopSound();
+        return true;
+    }
+    return false;
+}
 
 // Démarrer le jeu avec la difficulté choisie
 difficultyButtons.forEach(button => {
     button.addEventListener('click', () => {
-        const speed = parseInt(button.getAttribute('data-speed'));
-        const difficultyText = button.textContent;
-        startGame(speed, difficultyText);
+        const cost = parseInt(button.getAttribute('data-cost'));
+        const difficultyText = button.querySelector('.button-text') ? button.querySelector('.button-text').textContent : button.textContent;
+        const isLocked = button.classList.contains('locked');
+        
+        // Si le bouton est verrouillé, tenter de débloquer
+        if (isLocked && cost) {
+            const diffName = button.id === 'hardButton' ? 'Difficile' : 
+                           button.id === 'impossibleButton' ? 'Impossible' : 'Hardcore';
+            if (unlockDifficulty(diffName, cost)) {
+                // Animation de succès
+                button.style.animation = 'pulse 0.5s ease-in-out';
+                setTimeout(() => {
+                    button.style.animation = '';
+                }, 500);
+            } else {
+                // Pas assez de pièces - animation d'erreur
+                button.style.animation = 'shake 0.5s ease-in-out';
+                setTimeout(() => {
+                    button.style.animation = '';
+                }, 500);
+                playErrorSound();
+            }
+            return;
+        }
+        
+        // Si déverrouillé, lancer le jeu
+        if (!isLocked) {
+            const speed = parseInt(button.getAttribute('data-speed'));
+            const isHardcore = button.getAttribute('data-hardcore') === 'true';
+            startGame(speed, difficultyText, isHardcore);
+        }
     });
 });
 
-function startGame(speed, difficulty) {
+function startGame(speed, difficulty, isHardcore = false) {
     baseGameSpeed = speed;
     gameSpeed = speed;
     difficultyName = difficulty;
+    hardcoreMode = isHardcore;
+    
+    if (isHardcore) {
+        difficultyName = 'Hardcore';
+        deathCount = 0; // Réinitialiser le compteur de morts
+    }
     
     // Changer la couleur de fond selon la difficulté
-    document.body.className = 'difficulty-' + difficulty.toLowerCase();
+    if (isHardcore) {
+        document.body.className = 'difficulty-hardcore';
+    } else {
+        document.body.className = 'difficulty-' + difficulty.toLowerCase();
+    }
     
     welcomeScreen.style.display = 'none';
     gameContainer.style.display = 'flex';
@@ -116,6 +541,10 @@ function initGame() {
     
     // Positionner le joueur au sol
     player.y = canvas.height - player.height - 50;
+    
+    // Réinitialiser les attributs
+    canvas.removeAttribute('data-hardcore-timeout');
+    canvas.removeAttribute('data-coins-awarded');
     
     gameRunning = true;
     gameLoop();
@@ -294,8 +723,11 @@ function update() {
                 createParticles(powerUp.x, powerUp.y, '#00ffff');
             } else if (powerUp.type === 'hammer') {
                 hammerActive = true;
-                hammerDistance = 440; // 11 carreaux * 40 pixels
+                hammerRadius = 200; // Rayon de 200 pixels autour du joueur
                 createParticles(powerUp.x, powerUp.y, '#ffaa00');
+                
+                // Détruire immédiatement tous les obstacles dans le rayon
+                destroyObstaclesAroundPlayer();
             }
         }
         
@@ -305,13 +737,13 @@ function update() {
         }
     });
     
-    // Créer de nouveaux power-ups
-    if (Math.random() < 0.002) { // Beaucoup moins fréquent
+    // Créer de nouveaux power-ups (sauf en mode Hardcore)
+    if (!hardcoreMode && Math.random() < 0.002) {
         createPowerUp();
     }
     
-    // Créer de nouvelles bombes
-    if (Math.random() < 0.003) {
+    // Créer de nouvelles bombes (sauf en mode Hardcore)
+    if (!hardcoreMode && Math.random() < 0.003) {
         createBomb();
     }
     
@@ -366,11 +798,23 @@ function update() {
     
     // Collision
     obstacles.forEach((obstacle, index) => {
-        // Si le marteau est actif et l'obstacle est à portée
-        if (hammerActive && obstacle.x < player.x + hammerDistance) {
-            createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, '#ffaa00');
-            obstacles.splice(index, 1);
-            return;
+        // Si le marteau est actif, détruire les obstacles dans le rayon
+        if (hammerActive) {
+            const obstacleCenterX = obstacle.x + obstacle.width / 2;
+            const obstacleCenterY = obstacle.y + obstacle.height / 2;
+            const playerCenterX = player.x + player.width / 2;
+            const playerCenterY = player.y + player.height / 2;
+            
+            const distance = Math.sqrt(
+                Math.pow(obstacleCenterX - playerCenterX, 2) + 
+                Math.pow(obstacleCenterY - playerCenterY, 2)
+            );
+            
+            if (distance < hammerRadius) {
+                createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, '#ffaa00');
+                obstacles.splice(index, 1);
+                return;
+            }
         }
         
         if (player.x < obstacle.x + obstacle.width &&
@@ -393,11 +837,17 @@ function update() {
         }
     });
     
-    // Décrémenter la distance du marteau
+    // Décrémenter le rayon du marteau progressivement
     if (hammerActive) {
-        hammerDistance -= gameSpeed;
-        if (hammerDistance <= 0) {
+        hammerRadius -= 1.5; // Réduction progressive du rayon
+        if (hammerRadius <= 0) {
             hammerActive = false;
+            hammerRadius = 0;
+            
+            // Activer automatiquement le bouclier après le marteau
+            shieldActive = true;
+            shieldTime = 4000; // 4 secondes de bouclier
+            createParticles(player.x + player.width / 2, player.y + player.height / 2, '#00ffff');
         }
     }
     
@@ -469,6 +919,40 @@ function destroyObstaclesByLava() {
                     vy: Math.random() * -8 - 2,
                     life: 1,
                     color: '#ff4500',
+                    size: Math.random() * 4 + 2
+                });
+            }
+            return false; // Détruire l'obstacle
+        }
+        
+        return true; // Garder l'obstacle
+    });
+}
+
+// Détruire tous les obstacles autour du joueur (pour le marteau)
+function destroyObstaclesAroundPlayer() {
+    const playerCenterX = player.x + player.width / 2;
+    const playerCenterY = player.y + player.height / 2;
+    
+    obstacles = obstacles.filter(obstacle => {
+        const obstacleCenterX = obstacle.x + obstacle.width / 2;
+        const obstacleCenterY = obstacle.y + obstacle.height / 2;
+        
+        const distance = Math.sqrt(
+            Math.pow(obstacleCenterX - playerCenterX, 2) + 
+            Math.pow(obstacleCenterY - playerCenterY, 2)
+        );
+        
+        if (distance < hammerRadius) {
+            // Créer des particules de destruction
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: obstacleCenterX,
+                    y: obstacleCenterY,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 1,
+                    color: '#ffaa00',
                     size: Math.random() * 4 + 2
                 });
             }
@@ -640,21 +1124,40 @@ function draw() {
     
     // Si marteau actif, dessiner la zone de destruction
     if (hammerActive) {
+        // Dessiner un cercle de destruction autour du joueur
+        const playerCenterX = player.x + player.width / 2;
+        const playerCenterY = player.y + player.height / 2;
+        
         ctx.fillStyle = 'rgba(255, 170, 0, 0.2)';
-        ctx.fillRect(player.x, 0, hammerDistance, canvas.height);
+        ctx.beginPath();
+        ctx.arc(playerCenterX, playerCenterY, hammerRadius, 0, Math.PI * 2);
+        ctx.fill();
         
         ctx.strokeStyle = '#ffaa00';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3;
         ctx.setLineDash([5, 5]);
-        ctx.strokeRect(player.x, 0, hammerDistance, canvas.height);
+        ctx.beginPath();
+        ctx.arc(playerCenterX, playerCenterY, hammerRadius, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.setLineDash([]);
     }
     
     ctx.shadowBlur = 20;
-    ctx.shadowColor = player.color;
+    const currentColor = getPlayerColor();
+    ctx.shadowColor = currentColor;
     
     // Aura externe
-    ctx.fillStyle = 'rgba(0, 255, 0, 0.3)';
+    const auraColor = selectedSkin === 'fire' ? 'rgba(255, 69, 0, 0.4)' : 
+                      selectedSkin === 'ice' ? 'rgba(0, 255, 255, 0.4)' :
+                      selectedSkin === 'gold' ? 'rgba(255, 215, 0, 0.4)' :
+                      selectedSkin === 'shadow' ? 'rgba(44, 44, 44, 0.6)' :
+                      selectedSkin === 'electric' ? 'rgba(255, 255, 0, 0.5)' :
+                      selectedSkin === 'toxic' ? 'rgba(127, 255, 0, 0.4)' :
+                      selectedSkin === 'blood' ? 'rgba(139, 0, 0, 0.5)' :
+                      selectedSkin === 'ocean' ? 'rgba(30, 144, 255, 0.4)' :
+                      selectedSkin === 'lava' ? 'rgba(255, 102, 0, 0.5)' :
+                      'rgba(0, 255, 0, 0.3)';
+    ctx.fillStyle = auraColor;
     ctx.fillRect(
         player.x - pulseOffset - 3, 
         player.y - pulseOffset - 3, 
@@ -663,8 +1166,142 @@ function draw() {
     );
     
     // Corps principal
-    ctx.fillStyle = player.color;
+    ctx.fillStyle = currentColor;
     ctx.fillRect(player.x, player.y, player.width, player.height);
+    
+    // Effets spéciaux selon le skin
+    if (selectedSkin === 'fire') {
+        // Particules de feu
+        for (let i = 0; i < 3; i++) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + player.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: Math.random() * 2,
+                life: 0.5,
+                color: Math.random() > 0.5 ? '#ff4500' : '#ff8c00',
+                size: Math.random() * 3 + 1
+            });
+        }
+    } else if (selectedSkin === 'ice') {
+        // Particules de glace
+        if (Math.random() < 0.3) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 3,
+                vy: (Math.random() - 0.5) * 3,
+                life: 0.7,
+                color: '#00ffff',
+                size: Math.random() * 2 + 1
+            });
+        }
+    } else if (selectedSkin === 'gold') {
+        // Paillettes dorées
+        if (Math.random() < 0.2) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: -Math.random() * 2,
+                life: 0.8,
+                color: '#ffd700',
+                size: Math.random() * 3 + 1
+            });
+        }
+    } else if (selectedSkin === 'shadow') {
+        // Fumée sombre
+        if (Math.random() < 0.2) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 1,
+                vy: -Math.random() * 1.5,
+                life: 1.0,
+                color: 'rgba(44, 44, 44, 0.6)',
+                size: Math.random() * 4 + 2
+            });
+        }
+    } else if (selectedSkin === 'electric') {
+        // Éclairs électriques
+        for (let i = 0; i < 2; i++) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                life: 0.3,
+                color: Math.random() > 0.5 ? '#ffff00' : '#ffffff',
+                size: Math.random() * 2 + 1
+            });
+        }
+    } else if (selectedSkin === 'toxic') {
+        // Bulles toxiques
+        if (Math.random() < 0.25) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + player.height,
+                vx: (Math.random() - 0.5) * 1.5,
+                vy: Math.random() * 2 + 1,
+                life: 0.6,
+                color: Math.random() > 0.5 ? '#7fff00' : '#00ff00',
+                size: Math.random() * 3 + 2
+            });
+        }
+    } else if (selectedSkin === 'crystal') {
+        // Particules arc-en-ciel scintillantes
+        if (Math.random() < 0.3) {
+            const crystalHue = Math.random() * 360;
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                life: 0.5,
+                color: `hsl(${crystalHue}, 100%, 70%)`,
+                size: Math.random() * 2 + 1
+            });
+        }
+    } else if (selectedSkin === 'blood') {
+        // Gouttes de sang
+        if (Math.random() < 0.15) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 1,
+                vy: Math.random() * 2 + 1,
+                life: 0.7,
+                color: Math.random() > 0.5 ? '#8b0000' : '#ff0000',
+                size: Math.random() * 3 + 1
+            });
+        }
+    } else if (selectedSkin === 'ocean') {
+        // Vagues bleues
+        if (Math.random() < 0.25) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + Math.random() * player.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 1.5,
+                life: 0.6,
+                color: Math.random() > 0.5 ? '#1e90ff' : '#00bfff',
+                size: Math.random() * 2 + 1
+            });
+        }
+    } else if (selectedSkin === 'lava') {
+        // Particules de lave (similaires au feu mais orange/rouge)
+        for (let i = 0; i < 3; i++) {
+            particles.push({
+                x: player.x + Math.random() * player.width,
+                y: player.y + player.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: Math.random() * 2,
+                life: 0.5,
+                color: Math.random() > 0.3 ? '#ff6600' : '#ff4500',
+                size: Math.random() * 3 + 1
+            });
+        }
+    }
     
     // Bordure brillante
     ctx.strokeStyle = '#fff';
@@ -1105,36 +1742,125 @@ function draw() {
 
 // Boucle de jeu
 function gameLoop() {
-    if (!gameRunning) return;
+    if (gameRunning) {
+        update();
+    }
     
-    update();
     draw();
-    requestAnimationFrame(gameLoop);
+    
+    if (gameEnded) {
+        // Dessiner l'écran de game over par-dessus
+        drawGameOver();
+    }
+    
+    if (gameRunning || gameEnded) {
+        requestAnimationFrame(gameLoop);
+    }
 }
 
 // Game Over
 function gameOver() {
     gameRunning = false;
+    gameEnded = true;
     
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    // Calculer et ajouter les pièces gagnées
+    const coinsEarned = calculateCoinsEarned(score, difficultyName);
+    if (coinsEarned > 0 && !canvas.hasAttribute('data-coins-awarded')) {
+        canvas.setAttribute('data-coins-awarded', 'true');
+        addCoins(coinsEarned);
+    }
+}
+
+// Dessiner l'écran de game over
+function drawGameOver() {
+    // Overlay semi-transparent
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    ctx.fillStyle = '#ff4444';
-    ctx.font = '60px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('PERDU !', canvas.width / 2, canvas.height / 2 - 60);
-    
-    ctx.fillStyle = '#fff';
-    ctx.font = '32px Arial';
-    ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2);
-    
-    ctx.font = '24px Arial';
-    ctx.fillStyle = '#00ff00';
-    ctx.fillText('Cliquez pour recommencer', canvas.width / 2, canvas.height / 2 + 60);
-    
-    // Attendre le clic pour recommencer
-    canvas.addEventListener('click', restartGame, { once: true });
-    document.addEventListener('keydown', handleRestartKey, { once: true });
+    if (hardcoreMode) {
+        // Message spécial pour le mode Hardcore
+        ctx.fillStyle = '#ff0000';
+        ctx.font = 'bold 60px Poppins, Arial';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#ff0000';
+        ctx.shadowBlur = 30;
+        ctx.fillText('💀 HARDCORE MODE 💀', canvas.width / 2, canvas.height / 2 - 120);
+        
+        ctx.fillStyle = '#ff4444';
+        ctx.font = 'bold 50px Poppins, Arial';
+        ctx.fillText('GAME OVER DÉFINITIF !', canvas.width / 2, canvas.height / 2 - 60);
+        
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffff00';
+        ctx.font = '35px Poppins, Arial';
+        ctx.fillText('Score final: ' + score, canvas.width / 2, canvas.height / 2 + 10);
+        
+        // Afficher les pièces gagnées
+        const coinsEarned = calculateCoinsEarned(score, difficultyName);
+        if (coinsEarned > 0) {
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 15;
+            ctx.font = 'bold 30px Poppins, Arial';
+            ctx.fillText('🪙 +' + coinsEarned + ' pièces gagnées !', canvas.width / 2, canvas.height / 2 + 50);
+        }
+        
+        ctx.font = '24px Poppins, Arial';
+        ctx.fillStyle = '#ff6666';
+        ctx.shadowBlur = 0;
+        ctx.fillText('Mode Hardcore = Une seule vie !', canvas.width / 2, canvas.height / 2 + 90);
+        
+        ctx.fillStyle = '#00ff00';
+        ctx.shadowColor = '#00ff00';
+        ctx.shadowBlur = 10;
+        ctx.fillText('Retour au menu dans 5 secondes...', canvas.width / 2, canvas.height / 2 + 130);
+        ctx.shadowBlur = 0;
+        
+        // Retour automatique au menu après 5 secondes
+        if (gameEnded && !canvas.hasAttribute('data-hardcore-timeout')) {
+            canvas.setAttribute('data-hardcore-timeout', 'true');
+            setTimeout(() => {
+                restartGame();
+            }, 5000);
+        }
+    } else {
+        // Message normal
+        ctx.fillStyle = '#ff4444';
+        ctx.font = 'bold 70px Poppins, Arial';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#ff0000';
+        ctx.shadowBlur = 20;
+        ctx.fillText('VOUS AVEZ PERDU !', canvas.width / 2, canvas.height / 2 - 80);
+        
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffff00';
+        ctx.font = '40px Poppins, Arial';
+        ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 - 10);
+        
+        // Afficher les pièces gagnées
+        const coinsEarned = calculateCoinsEarned(score, difficultyName);
+        if (coinsEarned > 0) {
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 15;
+            ctx.font = 'bold 32px Poppins, Arial';
+            ctx.fillText('🪙 +' + coinsEarned + ' pièces gagnées !', canvas.width / 2, canvas.height / 2 + 30);
+        }
+        
+        ctx.font = '28px Poppins, Arial';
+        ctx.fillStyle = '#00ff00';
+        ctx.shadowColor = '#00ff00';
+        ctx.shadowBlur = 10;
+        ctx.fillText('Cliquez pour recommencer', canvas.width / 2, canvas.height / 2 + 80);
+        ctx.shadowBlur = 0;
+        
+        // Attendre le clic pour recommencer (une seule fois)
+        if (gameEnded && !canvas.hasAttribute('data-restart-ready')) {
+            canvas.setAttribute('data-restart-ready', 'true');
+            canvas.addEventListener('click', restartGame, { once: true });
+            document.addEventListener('keydown', handleRestartKey, { once: true });
+        }
+    }
 }
 
 // Gérer la touche pour recommencer
@@ -1148,6 +1874,10 @@ function handleRestartKey(e) {
 // Recommencer le jeu
 function restartGame() {
     // Retourner à l'écran d'accueil pour choisir à nouveau
+    canvas.removeAttribute('data-restart-ready');
+    canvas.removeAttribute('data-hardcore-timeout');
+    gameEnded = false;
+    hardcoreMode = false;
     document.body.className = ''; // Réinitialiser la couleur de fond
     gameContainer.style.display = 'none';
     welcomeScreen.style.display = 'flex';
@@ -1174,7 +1904,7 @@ function restartGame() {
     shieldActive = false;
     shieldTime = 0;
     hammerActive = false;
-    hammerDistance = 0;
+    hammerRadius = 0;
     slowMoActive = false;
     slowMoTime = 0;
     ghostActive = false;

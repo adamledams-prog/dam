@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pouvoirs - DAMS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            overflow-y: auto !important;
+            min-height: 100vh;
+        }
+        
+        .info-page {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+        
+        .info-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7),
+                        inset 0 0 100px rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(20px);
+            color: #fff;
+            margin: 20px 0;
+        }
+        
+        .info-title {
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        
+        .info-intro {
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .power-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .power-item {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .power-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .power-item h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .power-item p {
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 4px 0;
+        }
+        
+        .power-shield {
+            border-left: 5px solid #00ffff;
+            animation: shieldGlow 2s ease-in-out infinite;
+        }
+        
+        .power-hammer {
+            border-left: 5px solid #ffaa00;
+            animation: hammerGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes shieldGlow {
+            0%, 100% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 8px 50px rgba(0, 255, 255, 0.6),
+                            0 0 30px rgba(0, 255, 255, 0.4);
+            }
+        }
+        
+        @keyframes hammerGlow {
+            0%, 100% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 8px 50px rgba(255, 170, 0, 0.6),
+                            0 0 30px rgba(255, 170, 0, 0.4);
+            }
+        }
+        
+        .back-button {
+            display: block;
+            margin: 30px auto 0;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+            text-decoration: none;
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        .tip-box {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid rgba(0, 255, 0, 0.5);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 3px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .combo-box {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="info-page">
+        <div class="info-content">
+            <h1 class="info-title">⚡ Pouvoirs</h1>
+            
+            <p class="info-intro">
+                Les power-ups apparaissent aléatoirement pendant le jeu.<br>
+                <strong>Collectez-les pour obtenir des avantages temporaires !</strong>
+            </p>
+            
+            <div class="power-list">
+                <div class="power-item power-shield">
+                    <h3>🛡️ Bouclier (Shield)</h3>
+                    <p><strong>Couleur :</strong> Bleu cyan brillant</p>
+                    <p><strong>Durée :</strong> 4 secondes</p>
+                    <p><strong>Rareté :</strong> ⭐⭐ Moyen</p>
+                    
+                    <div class="stat-box">
+                        <strong>Effets :</strong><br>
+                        ✓ Vous rend INVINCIBLE pendant 4 secondes<br>
+                        ✓ Détruit AUTOMATIQUEMENT tous les obstacles que vous touchez<br>
+                        ✓ Un cercle bleu cyan tourne autour de vous pour montrer qu'il est actif<br>
+                        ✓ Vous pouvez traverser les murs sans danger
+                    </div>
+                    
+                    <p style="margin-top: 10px;">
+                        <strong>💡 Quand l'utiliser :</strong><br>
+                        • Parfait pour traverser une zone dangereuse avec beaucoup d'obstacles<br>
+                        • Idéal quand la lave est haute et qu'il y a peu d'espace<br>
+                        • Utile pour gagner du temps sans avoir à esquiver<br>
+                        • Augmente votre score en détruisant les obstacles
+                    </p>
+                    
+                    <p style="color: #ffff00; margin-top: 10px;">
+                        <strong>⚠️ Attention :</strong> Le bouclier ne protège PAS contre la lave !<br>
+                        Évitez quand même de toucher la lave même avec le bouclier actif.
+                    </p>
+                </div>
+                
+                <div class="power-item power-hammer">
+                    <h3>🔨 Marteau (Hammer)</h3>
+                    <p><strong>Couleur :</strong> Orange doré</p>
+                    <p><strong>Durée :</strong> ~8 secondes (rayon qui diminue)</p>
+                    <p><strong>Rareté :</strong> ⭐⭐ Moyen</p>
+                    
+                    <div class="stat-box">
+                        <strong>Effets :</strong><br>
+                        ✓ Crée une ZONE de destruction en cercle autour de vous<br>
+                        ✓ Rayon initial de 200 pixels qui diminue progressivement<br>
+                        ✓ DÉTRUIT tous les obstacles dans le rayon automatiquement<br>
+                        ✓ Active automatiquement le BOUCLIER 🛡️ à la fin<br>
+                        ✓ Particules oranges sur les obstacles détruits
+                    </div>
+                    
+                    <p style="margin-top: 10px;">
+                        <strong>💡 Comment ça marche :</strong><br>
+                        1. Dès que vous ramassez le marteau, un cercle orange apparaît autour de vous<br>
+                        2. Tous les obstacles qui entrent dans le cercle sont détruits instantanément<br>
+                        3. Le cercle diminue progressivement de taille<br>
+                        4. Quand le cercle disparaît, vous obtenez 4 secondes de bouclier bonus !
+                    </p>
+                    
+                    <p style="margin-top: 10px;">
+                        <strong>💡 Quand l'utiliser :</strong><br>
+                        • Excellent pour nettoyer une zone encombrée d'obstacles<br>
+                        • Parfait avant une section difficile pour créer de l'espace<br>
+                        • Très utile en difficulté élevée où les obstacles sont nombreux<br>
+                        • Le bonus bouclier vous protège après la destruction
+                    </p>
+                    
+                    <div class="combo-box">
+                        <strong>🌟 COMBO PUISSANT :</strong><br>
+                        Marteau (destruction massive) → Bouclier automatique (protection)<br>
+                        = 12+ secondes de sécurité totale !
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tip-box">
+                💡 <strong>Stratégie avancée :</strong><br>
+                • Les power-ups apparaissent aléatoirement mais régulièrement<br>
+                • Essayez de les collecter même si c'est risqué, ils peuvent vous sauver<br>
+                • Ne gaspillez pas un power-up en en ramassant un autre par-dessus<br>
+                • Gardez un œil sur la durée restante (visible sur le cercle/effet visuel)
+            </div>
+            
+            <p style="text-align: center; font-size: 16px; margin-top: 25px; opacity: 0.9;">
+                <strong>Fréquence d'apparition :</strong> Les power-ups ont 0.2% de chance d'apparaître à chaque frame.<br>
+                En moyenne, vous en verrez un toutes les 10-15 secondes !
+            </p>
+            
+            <a href="index.html" class="back-button">← Retour au jeu</a>
+        </div>
+    </div>
+</body>
+</html>

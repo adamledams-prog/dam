@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Niveaux de difficulté - DAMS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            overflow-y: auto !important;
+            min-height: 100vh;
+        }
+        
+        .info-page {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+        
+        .info-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7),
+                        inset 0 0 100px rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(20px);
+            color: #fff;
+            margin: 20px 0;
+        }
+        
+        .info-title {
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        
+        .info-intro {
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .difficulty-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .difficulty-item {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .difficulty-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .difficulty-item h3 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .difficulty-item p {
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 4px 0;
+        }
+        
+        .difficulty-easy {
+            border-left: 5px solid #00b894;
+        }
+        
+        .difficulty-medium {
+            border-left: 5px solid #fdcb6e;
+        }
+        
+        .difficulty-hard {
+            border-left: 5px solid #e74c3c;
+        }
+        
+        .difficulty-impossible {
+            border-left: 5px solid #8e44ad;
+            animation: impossibleGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes impossibleGlow {
+            0%, 100% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 8px 50px rgba(142, 68, 173, 0.6),
+                            0 0 30px rgba(142, 68, 173, 0.4);
+            }
+        }
+        
+        .back-button {
+            display: block;
+            margin: 30px auto 0;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+            text-decoration: none;
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        .speed-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            font-weight: 700;
+            margin-left: 10px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="info-page">
+        <div class="info-content">
+            <h1 class="info-title">📊 Niveaux de difficulté</h1>
+            
+            <p class="info-intro">
+                Il y a <strong>4 niveaux de difficulté</strong> dans DAMS : Facile, Moyen, Difficile et Impossible.<br>
+                La différence principale est que <strong>la vitesse du jeu augmente</strong> avec chaque niveau.
+            </p>
+            
+            <div class="difficulty-list">
+                <div class="difficulty-item difficulty-easy">
+                    <h3>🟢 Facile <span class="speed-indicator">Vitesse 3</span></h3>
+                    <p><strong>Idéal pour débuter</strong></p>
+                    <p>• Vitesse lente pour apprendre les mécaniques</p>
+                    <p>• 20% d'obstacles en moins</p>
+                    <p>• Parfait pour maîtriser le changement de gravité</p>
+                </div>
+                
+                <div class="difficulty-item difficulty-medium">
+                    <h3>🟡 Moyen <span class="speed-indicator">Vitesse 4</span></h3>
+                    <p><strong>Pour les joueurs réguliers</strong></p>
+                    <p>• Vitesse normale, bon équilibre</p>
+                    <p>• Défi modéré mais gérable</p>
+                    <p>• Recommandé après avoir maîtrisé le Facile</p>
+                </div>
+                
+                <div class="difficulty-item difficulty-hard">
+                    <h3>🔴 Difficile <span class="speed-indicator">Vitesse 5</span></h3>
+                    <p><strong>Pour les joueurs expérimentés</strong></p>
+                    <p>• Vitesse rapide, réflexes requis</p>
+                    <p>• La lave devient un vrai danger</p>
+                    <p>• Demande concentration et précision</p>
+                </div>
+                
+                <div class="difficulty-item difficulty-impossible">
+                    <h3>🟣 Impossible <span class="speed-indicator">Vitesse 6</span></h3>
+                    <p><strong>Le défi ultime</strong></p>
+                    <p>• Vitesse extrême pour les experts</p>
+                    <p>• Réflexes ultra-rapides nécessaires</p>
+                    <p>• Seuls les meilleurs survivent !</p>
+                </div>
+            </div>
+            
+            <p style="text-align: center; font-size: 16px; margin-top: 25px; opacity: 0.9;">
+                💡 <strong>Astuce :</strong> Plus la vitesse est élevée, plus les power-ups (bouclier et marteau) deviennent essentiels pour survivre !
+            </p>
+            
+            <a href="index.html" class="back-button">← Retour au jeu</a>
+        </div>
+    </div>
+</body>
+</html>

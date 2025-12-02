@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pièges - DAMS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            overflow-y: auto !important;
+            min-height: 100vh;
+        }
+        
+        .info-page {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+        
+        .info-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7),
+                        inset 0 0 100px rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(20px);
+            color: #fff;
+            margin: 20px 0;
+        }
+        
+        .info-title {
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        
+        .info-intro {
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .trap-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .trap-item {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .trap-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .trap-item h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .trap-item p {
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 4px 0;
+        }
+        
+        .trap-walls {
+            border-left: 5px solid #e74c3c;
+        }
+        
+        .trap-lava {
+            border-left: 5px solid #ff6600;
+            animation: lavaGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes lavaGlow {
+            0%, 100% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 8px 50px rgba(255, 102, 0, 0.6),
+                            0 0 30px rgba(255, 102, 0, 0.4);
+            }
+        }
+        
+        .back-button {
+            display: block;
+            margin: 30px auto 0;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+            text-decoration: none;
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.3);
+        }
+        
+        .warning-box {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid rgba(255, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .tip-box {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid rgba(0, 255, 0, 0.5);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="info-page">
+        <div class="info-content">
+            <h1 class="info-title">⚠️ Pièges</h1>
+            
+            <p class="info-intro">
+                Dans DAMS, vous devez éviter plusieurs types de pièges mortels.<br>
+                <strong>Un seul contact suffit pour perdre</strong> (sauf si vous avez un bouclier) !
+            </p>
+            
+            <div class="trap-list">
+                <div class="trap-item trap-walls">
+                    <h3>🔴 Murs / Obstacles</h3>
+                    <p><strong>Type :</strong> Obstacles fixes qui défilent</p>
+                    <p><strong>Position :</strong> En haut ET en bas de l'écran</p>
+                    <p><strong>Danger :</strong> ⚠️⚠️⚠️ MORTEL au contact</p>
+                    <p style="margin-top: 10px;">
+                        • Les obstacles apparaissent aléatoirement en haut ou en bas<br>
+                        • Ils défilent de droite à gauche selon la vitesse du jeu<br>
+                        • Plus la difficulté est élevée, plus ils arrivent vite<br>
+                        • En mode Facile, il y a 20% d'obstacles en moins
+                    </p>
+                    <p style="margin-top: 10px; color: #ffff00;">
+                        <strong>💡 Comment les éviter :</strong><br>
+                        • Changez la gravité avec ESPACE ou CLIC pour passer entre le haut et le bas<br>
+                        • Anticipez les obstacles à venir<br>
+                        • Utilisez le marteau 🔨 pour les détruire<br>
+                        • Activez le bouclier 🛡️ pour les traverser
+                    </p>
+                </div>
+                
+                <div class="trap-item trap-lava">
+                    <h3>🔥 Lave</h3>
+                    <p><strong>Apparition :</strong> Au score de 10 points</p>
+                    <p><strong>Position :</strong> Au fond de l'écran (sol)</p>
+                    <p><strong>Danger :</strong> ⚠️⚠️⚠️⚠️⚠️ TRÈS MORTEL</p>
+                    <p style="margin-top: 10px;">
+                        • La lave apparaît automatiquement quand vous atteignez 10 points<br>
+                        • Elle MONTE de 30 pixels tous les 10 points (10, 20, 30, etc.)<br>
+                        • La lave réduit progressivement l'espace de jeu<br>
+                        • Elle DÉTRUIT automatiquement les obstacles du bas qu'elle touche
+                    </p>
+                    <div class="warning-box">
+                        <strong>⚠️ ATTENTION :</strong><br>
+                        Quand la lave monte, le jeu se met en PAUSE pendant 2 secondes,<br>
+                        puis vous êtes GELÉ pendant 2 secondes supplémentaires !<br>
+                        La gravité passe automatiquement vers le HAUT pour vous sauver.
+                    </div>
+                    <p style="color: #ffff00;">
+                        <strong>💡 Stratégie :</strong><br>
+                        • Restez en haut dès que la lave apparaît<br>
+                        • Ne descendez QUE si nécessaire pour éviter un obstacle<br>
+                        • Faites attention à votre hauteur après chaque montée de lave<br>
+                        • Les power-ups deviennent ESSENTIELS pour survivre longtemps
+                    </p>
+                </div>
+            </div>
+            
+            <div class="tip-box">
+                💡 <strong>Astuce générale :</strong><br>
+                Les pièges sont moins dangereux si vous maîtrisez le timing du changement de gravité<br>
+                et si vous collectez les power-ups (bouclier 🛡️ et marteau 🔨) !
+            </div>
+            
+            <p style="text-align: center; font-size: 16px; margin-top: 25px; opacity: 0.9;">
+                Plus vous survivez longtemps, plus le jeu devient difficile avec la lave qui monte !<br>
+                <strong>Record à battre : survivre avec la lave au niveau maximum !</strong>
+            </p>
+            
+            <a href="index.html" class="back-button">← Retour au jeu</a>
+        </div>
+    </div>
+</body>
+</html>
