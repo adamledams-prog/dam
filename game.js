@@ -8,6 +8,9 @@ const closeButton = document.getElementById('closeButton');
 const avatarButton = document.getElementById('avatarButton');
 const avatarModal = document.getElementById('avatarModal');
 const closeAvatarButton = document.getElementById('closeAvatarButton');
+const modeButton = document.getElementById('modeButton');
+const modeModal = document.getElementById('modeModal');
+const closeModeButton = document.getElementById('closeModeButton');
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -64,8 +67,65 @@ window.addEventListener('DOMContentLoaded', () => {
     // Initialiser tempSelectedSkin avec la valeur actuelle
     tempSelectedSkin = selectedSkin;
     
+    // Équiper le skin sélectionné
+    if (equipButton) {
+        equipButton.addEventListener('click', () => {
+            // Vérifier que le skin est déverrouillé
+            if (unlockedSkins.includes(tempSelectedSkin)) {
+                selectedSkin = tempSelectedSkin;
+                localStorage.setItem('damsSelectedSkin', selectedSkin);
+                updateSkinSelection();
+                avatarModal.style.display = 'none';
+                playPopSound();
+                console.log('Skin équipé:', selectedSkin);
+            } else {
+                playErrorSound();
+            }
+        });
+    }
+    
+    // Vérifier si on vient de la page modes
+    const selectedMode = sessionStorage.getItem('selectedMode');
+    if (selectedMode === 'special') {
+        const difficulty = sessionStorage.getItem('difficulty');
+        const speed = parseFloat(sessionStorage.getItem('speed'));
+        const isDanger = sessionStorage.getItem('dangerMode') === 'true';
+        const isUltraBoost = sessionStorage.getItem('ultraBoostMode') === 'true';
+        const isHardcore2 = sessionStorage.getItem('hardcore2Mode') === 'true';
+        
+        sessionStorage.removeItem('selectedMode');
+        sessionStorage.removeItem('difficulty');
+        sessionStorage.removeItem('speed');
+        sessionStorage.removeItem('dangerMode');
+        sessionStorage.removeItem('ultraBoostMode');
+        sessionStorage.removeItem('hardcore2Mode');
+        
+        // Réinitialiser les modes puis les activer si nécessaire
+        dangerMode = isDanger;
+        ultraBoostMode = isUltraBoost;
+        hardcore2Mode = isHardcore2;
+        isSpecialMode = true; // Marquer comme mode spécial (pas de récompenses)
+        
+        // Lancer le jeu avec la bonne vitesse et difficulté
+        if (isHardcore2) {
+            // Hardcore 2.0 utilise toujours la vitesse 6 comme Hardcore
+            startGame(6, difficulty, false, true);
+        } else {
+            startGame(speed, difficulty, false, false);
+        }
+        return;
+    }
     // Afficher les pièces
     updateCoinsDisplay();
+    
+    // Afficher les trophées
+    updateTrophiesDisplay();
+    
+    // Mettre à jour l'état du bouton avatar
+    updateAvatarButtonState();
+    
+    // Vérifier le mode mystère
+    checkMysteryMode();
     
     // Vérifier les difficultés déverrouillées
     checkLockedDifficulties();
@@ -80,12 +140,12 @@ window.addEventListener('DOMContentLoaded', () => {
     skinCards.forEach(card => {
         card.addEventListener('click', () => {
             const skinName = card.getAttribute('data-skin');
-            const cost = parseInt(card.getAttribute('data-cost'));
+            const coinCost = parseInt(card.getAttribute('data-coin-cost'));
             const isLocked = card.classList.contains('locked');
             
-            // Si le skin est verrouillé, tenter de l'acheter
-            if (isLocked && cost) {
-                if (unlockSkin(skinName, cost)) {
+            // Si le skin est verrouillé, tenter de le débloquer avec des pièces
+            if (isLocked && coinCost) {
+                if (unlockSkin(skinName, coinCost)) {
                     // Anim success
                     card.style.animation = 'pulse 0.5s ease-in-out';
                     setTimeout(() => {
@@ -95,7 +155,7 @@ window.addEventListener('DOMContentLoaded', () => {
                         updateSkinSelection();
                     }, 500);
                 } else {
-                    // Pas assez de pièces
+                    // Pas assez de trophées
                     card.style.animation = 'shake 0.5s ease-in-out';
                     setTimeout(() => {
                         card.style.animation = '';
@@ -110,31 +170,34 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
-    
-    // Équiper le skin sélectionné
-    if (equipButton) {
-        equipButton.addEventListener('click', () => {
-            // Vérifier que le skin est déverrouillé
-            if (unlockedSkins.includes(tempSelectedSkin)) {
-                selectedSkin = tempSelectedSkin;
-                updateSkinSelection();
-                avatarModal.style.display = 'none';
-                playPopSound();
-                console.log('Skin équipé:', selectedSkin);
-            } else {
-                playErrorSound();
-            }
-        });
-    }
 });
 
 // Ouvrir le modal avatar
 avatarButton.addEventListener('click', () => {
+    // Vérifier si le joueur a au moins 5 trophées
+    if (trophies < 5) {
+        // Animation d'erreur et son
+        avatarButton.style.animation = 'shake 0.5s ease-in-out';
+        setTimeout(() => {
+            avatarButton.style.animation = '';
+        }, 500);
+        playErrorSound();
+        return;
+    }
+    
     avatarModal.style.display = 'flex';
     tempSelectedSkin = selectedSkin;
     updateSkinSelection();
     playPopSound();
 });
+
+// Bouton boutique
+const shopButton = document.getElementById('shopButton');
+if (shopButton) {
+    shopButton.addEventListener('click', () => {
+        window.location.href = 'boutique.html';
+    });
+}
 
 // Fermer le modal avatar
 closeAvatarButton.addEventListener('click', () => {
@@ -144,6 +207,43 @@ closeAvatarButton.addEventListener('click', () => {
 avatarModal.addEventListener('click', (e) => {
     if (e.target === avatarModal) {
         avatarModal.style.display = 'none';
+    }
+});
+
+// Gestion du modal modes
+modeButton.addEventListener('click', () => {
+    window.location.href = 'modes.html';
+});
+
+closeModeButton.addEventListener('click', () => {
+    modeModal.style.display = 'none';
+});
+
+modeModal.addEventListener('click', (e) => {
+    if (e.target === modeModal) {
+        modeModal.style.display = 'none';
+    }
+});
+
+// Gestion du clic sur la carte du mode mystère
+window.addEventListener('DOMContentLoaded', () => {
+    const mysteryModeCard = document.getElementById('mysteryModeCard');
+    if (mysteryModeCard) {
+        mysteryModeCard.addEventListener('click', () => {
+            if (trophies >= 30) {
+                modeModal.style.display = 'none';
+                welcomeScreen.style.display = 'none';
+                gameContainer.style.display = 'flex';
+                startGame(7, '❓ MODE .... ❓', false);
+            } else {
+                // Animation d'erreur et son
+                mysteryModeCard.style.animation = 'shake 0.5s ease-in-out';
+                setTimeout(() => {
+                    mysteryModeCard.style.animation = '';
+                }, 500);
+                playErrorSound();
+            }
+        });
     }
 });
 
@@ -158,6 +258,87 @@ function updateCoinsDisplay() {
             coinCountElement.style.transform = 'scale(1)';
         }, 200);
     }
+}
+
+// Mettre à jour l'affichage des trophées
+function updateTrophiesDisplay() {
+    const trophyCountElement = document.getElementById('trophyCount');
+    if (trophyCountElement) {
+        trophyCountElement.textContent = trophies;
+        // Animation de gain
+        trophyCountElement.style.transform = 'scale(1.2)';
+        setTimeout(() => {
+            trophyCountElement.style.transform = 'scale(1)';
+        }, 200);
+    }
+    
+    // Mettre à jour l'apparence du bouton avatar
+    updateAvatarButtonState();
+    
+    // Afficher le mode mystère si 20+ trophées
+    checkMysteryMode();
+}
+
+// Vérifier et afficher le mode mystère
+function checkMysteryMode() {
+    const mysteryModeCard = document.getElementById('mysteryModeCard');
+    if (mysteryModeCard) {
+        mysteryModeCard.style.display = 'block';
+        
+        if (trophies < 30) {
+            mysteryModeCard.style.opacity = '0.5';
+            mysteryModeCard.style.cursor = 'not-allowed';
+            mysteryModeCard.title = 'Nécessite 30 trophées pour débloquer';
+        } else {
+            mysteryModeCard.style.opacity = '1';
+            mysteryModeCard.style.cursor = 'pointer';
+            mysteryModeCard.title = 'Cliquez pour jouer';
+        }
+    }
+}
+
+// Mettre à jour l'apparence du bouton avatar selon les trophées
+function updateAvatarButtonState() {
+    if (trophies < 5) {
+        avatarButton.style.opacity = '0.5';
+        avatarButton.style.cursor = 'not-allowed';
+        avatarButton.title = 'Nécessite 5 trophées pour débloquer';
+    } else {
+        avatarButton.style.opacity = '1';
+        avatarButton.style.cursor = 'pointer';
+        avatarButton.title = 'Choisir votre avatar';
+    }
+}
+
+// Ajouter des trophées
+function addTrophies(amount) {
+    trophies += amount;
+    localStorage.setItem('damsTrophies', trophies);
+    updateTrophiesDisplay();
+    
+    // Effet sonore
+    playTrophySound();
+}
+
+// Son de trophée
+function playTrophySound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(1000, audioContext.currentTime + 0.1);
+    oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.2);
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
 }
 
 // Ajouter des pièces
@@ -212,6 +393,11 @@ function playErrorSound() {
 
 // Calculer les pièces gagnées selon le score et la difficulté
 function calculateCoinsEarned(finalScore, difficulty) {
+    // Pas de pièces en mode mystère
+    if (difficulty === 'Mode ....') {
+        return 0;
+    }
+    
     let coinsEarned = 0;
     
     if (difficulty === 'Facile') {
@@ -247,6 +433,32 @@ function calculateCoinsEarned(finalScore, difficulty) {
     }
     
     return coinsEarned;
+}
+
+// Calculer les trophées gagnés selon le score et la difficulté
+function calculateTrophiesEarned(finalScore, difficulty) {
+    // Pas de trophées en mode mystère
+    if (difficulty === 'Mode ....') {
+        return 0;
+    }
+    
+    let trophiesEarned = 0;
+    
+    if (finalScore >= 10) {
+        if (difficulty === 'Facile') {
+            trophiesEarned = 1;
+        } else if (difficulty === 'Moyen') {
+            trophiesEarned = 2;
+        } else if (difficulty === 'Difficile') {
+            trophiesEarned = 3;
+        } else if (difficulty === 'Impossible') {
+            trophiesEarned = 4;
+        } else if (difficulty === '💀 HARDCORE 💀' || difficulty === 'Hardcore') {
+            trophiesEarned = 5;
+        }
+    }
+    
+    return trophiesEarned;
 }
 
 // Mettre à jour l'affichage de la sélection
@@ -331,10 +543,16 @@ let ghostActive = false; // Si le mode fantôme est actif
 let ghostTime = 0; // Temps restant du fantôme
 let bombs = []; // Bombes actives
 let hardcoreMode = false; // Mode Hardcore activé
-let selectedSkin = 'classic'; // Skin sélectionné
+let hardcore2Mode = false; // Mode Hardcore 2.0 activé
+let selectedSkin = localStorage.getItem('damsSelectedSkin') || 'classic'; // Skin sélectionné
+let dangerCircles = []; // Cercles rouges du mode danger
+let dangerMode = false; // Mode danger activé
+let ultraBoostMode = false; // Mode ultra boost activé
+let isSpecialMode = false; // Si le jeu vient de modes.html (pas de récompenses)
 let deathCount = 0; // Nombre de morts en mode normal
 let rainbowHue = 0; // Pour l'effet arc-en-ciel
 let coins = parseInt(localStorage.getItem('damsCoins')) || 0; // Pièces du joueur
+let trophies = parseInt(localStorage.getItem('damsTrophies')) || 0; // Trophées du joueur
 let unlockedDifficulties = JSON.parse(localStorage.getItem('damsUnlocked')) || ['Facile', 'Moyen']; // Difficultés déverrouillées
 let unlockedSkins = JSON.parse(localStorage.getItem('damsSkins')) || ['classic']; // Skins déverrouillés
 
@@ -422,6 +640,22 @@ function checkLockedDifficulties() {
             if (lockSpan) lockSpan.style.display = 'inline';
         }
     }
+    
+    const hardcore2Button = document.getElementById('hardcore2Button');
+    if (hardcore2Button) {
+        const isUnlocked = unlockedDifficulties.includes('Hardcore2');
+        const lockSpan = hardcore2Button.querySelector('.button-lock');
+        const textSpan = hardcore2Button.querySelector('.button-text');
+        
+        if (isUnlocked) {
+            hardcore2Button.classList.remove('locked');
+            if (lockSpan) lockSpan.style.display = 'none';
+            if (textSpan) textSpan.textContent = '💀💀 HARDCORE 2.0 💀💀';
+        } else {
+            hardcore2Button.classList.add('locked');
+            if (lockSpan) lockSpan.style.display = 'inline';
+        }
+    }
 }
 
 // Vérifier les skins verrouillés
@@ -430,24 +664,34 @@ function checkLockedSkins() {
     
     skinCards.forEach(card => {
         const skinName = card.getAttribute('data-skin');
-        const cost = parseInt(card.getAttribute('data-cost'));
+        const coinCost = parseInt(card.getAttribute('data-coin-cost'));
         const lockSpan = card.querySelector('.skin-lock');
+        const skinPreview = card.querySelector('.skin-preview');
         const isUnlocked = unlockedSkins.includes(skinName);
         
-        if (cost && !isUnlocked) {
+        // Vérifier si le joueur a assez de pièces ET si le skin est débloqué
+        if (coinCost && !isUnlocked) {
             card.classList.add('locked');
+            // Rendre le logo visible et permettre les clics
+            if (skinPreview) skinPreview.style.visibility = 'visible';
+            card.style.pointerEvents = 'auto';
+            card.style.opacity = '0.6';
             if (lockSpan) lockSpan.style.display = 'block';
         } else {
             card.classList.remove('locked');
+            // Rendre le logo visible et activer les clics
+            if (skinPreview) skinPreview.style.visibility = 'visible';
+            card.style.pointerEvents = 'auto';
+            card.style.opacity = '1';
             if (lockSpan) lockSpan.style.display = 'none';
         }
     });
 }
 
-// Débloquer un skin
-function unlockSkin(skinName, cost) {
-    if (coins >= cost && !unlockedSkins.includes(skinName)) {
-        coins -= cost;
+// Débloquer un skin avec des pièces
+function unlockSkin(skinName, coinCost) {
+    if (coins >= coinCost && !unlockedSkins.includes(skinName)) {
+        coins -= coinCost;
         localStorage.setItem('damsCoins', coins);
         unlockedSkins.push(skinName);
         localStorage.setItem('damsSkins', JSON.stringify(unlockedSkins));
@@ -461,12 +705,10 @@ function unlockSkin(skinName, cost) {
 
 // Débloquer une difficulté
 function unlockDifficulty(difficultyName, cost) {
-    if (coins >= cost && !unlockedDifficulties.includes(difficultyName)) {
-        coins -= cost;
-        localStorage.setItem('damsCoins', coins);
+    if (trophies >= cost && !unlockedDifficulties.includes(difficultyName)) {
+        // Ne pas retirer les trophées, juste vérifier qu'on en a assez
         unlockedDifficulties.push(difficultyName);
         localStorage.setItem('damsUnlocked', JSON.stringify(unlockedDifficulties));
-        updateCoinsDisplay();
         checkLockedDifficulties();
         playPopSound();
         return true;
@@ -477,14 +719,15 @@ function unlockDifficulty(difficultyName, cost) {
 // Démarrer le jeu avec la difficulté choisie
 difficultyButtons.forEach(button => {
     button.addEventListener('click', () => {
-        const cost = parseInt(button.getAttribute('data-cost'));
+        const cost = parseInt(button.getAttribute('data-trophy-cost'));
         const difficultyText = button.querySelector('.button-text') ? button.querySelector('.button-text').textContent : button.textContent;
         const isLocked = button.classList.contains('locked');
         
         // Si le bouton est verrouillé, tenter de débloquer
         if (isLocked && cost) {
             const diffName = button.id === 'hardButton' ? 'Difficile' : 
-                           button.id === 'impossibleButton' ? 'Impossible' : 'Hardcore';
+                           button.id === 'impossibleButton' ? 'Impossible' : 
+                           button.id === 'hardcoreButton' ? 'Hardcore' : 'Hardcore2';
             if (unlockDifficulty(diffName, cost)) {
                 // Animation de succès
                 button.style.animation = 'pulse 0.5s ease-in-out';
@@ -506,25 +749,54 @@ difficultyButtons.forEach(button => {
         if (!isLocked) {
             const speed = parseInt(button.getAttribute('data-speed'));
             const isHardcore = button.getAttribute('data-hardcore') === 'true';
-            startGame(speed, difficultyText, isHardcore);
+            const isHardcore2 = button.getAttribute('data-hardcore2') === 'true';
+            const isMystery = button.getAttribute('data-mystery') === 'true';
+            
+            // Désactiver les modes spéciaux pour les parties lancées depuis index.html
+            dangerMode = false;
+            ultraBoostMode = false;
+            isSpecialMode = false; // Récompenses activées pour index.html
+            hardcore2Mode = isHardcore2;
+            
+            if (isMystery) {
+                startGame(speed, difficultyText, false, false);
+            } else if (isHardcore2) {
+                startGame(speed, difficultyText, false, true);
+            } else {
+                startGame(speed, difficultyText, isHardcore, false);
+            }
         }
     });
 });
 
-function startGame(speed, difficulty, isHardcore = false) {
+function startGame(speed, difficulty, isHardcore = false, isHardcore2 = false) {
     baseGameSpeed = speed;
     gameSpeed = speed;
     difficultyName = difficulty;
     hardcoreMode = isHardcore;
+    hardcore2Mode = isHardcore2;
     
-    if (isHardcore) {
+    // Vérifier si c'est le mode mystère
+    const isMystery = difficulty === 'Mode ....' || difficulty === '❓ MODE .... ❓';
+    
+    if (isHardcore2) {
+        difficultyName = 'Hardcore 2.0';
+        deathCount = 0;
+    } else if (isHardcore) {
         difficultyName = 'Hardcore';
         deathCount = 0; // Réinitialiser le compteur de morts
+    } else if (isMystery) {
+        difficultyName = 'Mode ....';
+        deathCount = 0;
     }
     
     // Changer la couleur de fond selon la difficulté
-    if (isHardcore) {
+    if (isHardcore2) {
         document.body.className = 'difficulty-hardcore';
+    } else if (isHardcore) {
+        document.body.className = 'difficulty-hardcore';
+    } else if (isMystery) {
+        document.body.className = 'difficulty-mode';
     } else {
         document.body.className = 'difficulty-' + difficulty.toLowerCase();
     }
@@ -542,9 +814,58 @@ function initGame() {
     // Positionner le joueur au sol
     player.y = canvas.height - player.height - 50;
     
+    // Réinitialiser toutes les variables de jeu
+    obstacles = [];
+    particles = [];
+    powerUps = [];
+    bombs = [];
+    dangerCircles = []; // Réinitialiser les cercles de danger
+    score = 0;
+    lavaHeight = 0;
+    lavaActive = false;
+    // Ne pas réinitialiser dangerMode ici car il est défini avant l'appel à initGame()
+    shieldActive = false;
+    shieldTime = 0;
+    hammerActive = false;
+    hammerRadius = 0;
+    slowMoActive = false;
+    slowMoTime = 0;
+    ghostActive = false;
+    ghostTime = 0;
+    gravityDirection = 1;
+    worldRotation = 0;
+    bgOffset = 0;
+    gamePaused = false;
+    pauseMessage = '';
+    frozenTime = 0;
+    gameEnded = false;
+    
+    // Afficher le mode actif
+    const modeDisplay = document.getElementById('modeDisplay');
+    if (modeDisplay) {
+        if (difficultyName === 'Hardcore 2.0') {
+            modeDisplay.textContent = '💀💀 HARDCORE 2.0';
+            modeDisplay.style.borderColor = 'rgba(255, 0, 0, 0.8)';
+            modeDisplay.style.color = '#ff0000';
+        } else if (difficultyName === 'Hardcore') {
+            modeDisplay.textContent = '💀 HARDCORE';
+            modeDisplay.style.borderColor = 'rgba(255, 0, 0, 0.6)';
+            modeDisplay.style.color = '#ff0000';
+        } else if (difficultyName === 'Mode ....') {
+            modeDisplay.textContent = '❓ MODE ....';
+            modeDisplay.style.borderColor = 'rgba(148, 0, 211, 0.6)';
+            modeDisplay.style.color = '#9400d3';
+        } else {
+            modeDisplay.textContent = difficultyName;
+            modeDisplay.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+            modeDisplay.style.color = '#fff';
+        }
+    }
+    
     // Réinitialiser les attributs
     canvas.removeAttribute('data-hardcore-timeout');
     canvas.removeAttribute('data-coins-awarded');
+    canvas.removeAttribute('data-trophies-awarded');
     
     gameRunning = true;
     gameLoop();
@@ -578,6 +899,16 @@ function createObstacle() {
     let spawnChance = 1;
     if (difficultyName === 'Facile') {
         spawnChance = 0.8; // 20% moins d'obstacles
+    }
+    
+    // Mode Ultra Boost: -20% d'obstacles
+    if (ultraBoostMode) {
+        spawnChance *= 0.8;
+    }
+    
+    // Mode Hardcore 2.0: +20% d'obstacles (10% + 10% supplémentaires)
+    if (hardcore2Mode) {
+        spawnChance *= 1.2;
     }
     
     // Ne pas créer l'obstacle si on rate le test de probabilité
@@ -627,6 +958,19 @@ function createPowerUp() {
         height: 30,
         type: type,
         collected: false
+    });
+}
+
+// Créer un cercle de danger (mode danger)
+function createDangerCircle() {
+    const radius = Math.random() * 20 + 20; // Rayon entre 20 et 40
+    const yPos = Math.random() * (canvas.height - 200) + 100; // Position Y aléatoire
+    
+    dangerCircles.push({
+        x: canvas.width,
+        y: yPos,
+        radius: radius,
+        passed: false
     });
 }
 
@@ -737,13 +1081,17 @@ function update() {
         }
     });
     
-    // Créer de nouveaux power-ups (sauf en mode Hardcore)
-    if (!hardcoreMode && Math.random() < 0.002) {
+    // Créer de nouveaux power-ups (sauf en mode Hardcore et Hardcore 2.0)
+    let powerUpChance = 0.002;
+    if (ultraBoostMode) {
+        powerUpChance = 0.0024; // +20% de chance
+    }
+    if (!hardcoreMode && !hardcore2Mode && Math.random() < powerUpChance) {
         createPowerUp();
     }
     
-    // Créer de nouvelles bombes (sauf en mode Hardcore)
-    if (!hardcoreMode && Math.random() < 0.003) {
+    // Créer de nouvelles bombes (sauf en mode Hardcore, Hardcore 2.0 et Ultra Boost)
+    if (!hardcoreMode && !hardcore2Mode && !ultraBoostMode && Math.random() < 0.003) {
         createBomb();
     }
     
@@ -796,6 +1144,11 @@ function update() {
         createObstacle();
     }
     
+    // Créer des cercles de danger (mode danger uniquement)
+    if (dangerMode && Math.random() < 0.015) {
+        createDangerCircle();
+    }
+    
     // Collision
     obstacles.forEach((obstacle, index) => {
         // Si le marteau est actif, détruire les obstacles dans le rayon
@@ -837,6 +1190,54 @@ function update() {
         }
     });
     
+    // Déplacer et gérer les cercles de danger
+    dangerCircles.forEach((circle, index) => {
+        circle.x -= effectiveSpeed;
+        
+        // Compter le score quand on passe le cercle
+        if (!circle.passed && circle.x + circle.radius < player.x) {
+            circle.passed = true;
+            score++;
+            createParticles(circle.x, circle.y, '#ff0000');
+        }
+        
+        // Supprimer les cercles hors écran
+        if (circle.x + circle.radius < 0) {
+            dangerCircles.splice(index, 1);
+        }
+    });
+    
+    // Collision avec les cercles de danger (mort instantanée)
+    dangerCircles.forEach((circle, index) => {
+        const playerCenterX = player.x + player.width / 2;
+        const playerCenterY = player.y + player.height / 2;
+        
+        // Calculer la distance entre le centre du joueur et le centre du cercle
+        const distance = Math.sqrt(
+            Math.pow(circle.x - playerCenterX, 2) + 
+            Math.pow(circle.y - playerCenterY, 2)
+        );
+        
+        // Collision si la distance est inférieure à la somme des rayons
+        // (rayon du cercle + la moitié de la diagonale du joueur)
+        const playerRadius = Math.sqrt(player.width * player.width + player.height * player.height) / 2;
+        
+        if (distance < circle.radius + playerRadius) {
+            if (shieldActive || ghostActive) {
+                // Avec le bouclier, détruire le cercle
+                if (shieldActive) {
+                    createParticles(circle.x, circle.y, '#ff0000');
+                    dangerCircles.splice(index, 1);
+                }
+                // Le fantôme traverse sans détruire
+            } else {
+                // Sans protection, game over
+                createParticles(playerCenterX, playerCenterY, '#ff0000');
+                gameOver();
+            }
+        }
+    });
+    
     // Décrémenter le rayon du marteau progressivement
     if (hammerActive) {
         hammerRadius -= 1.5; // Réduction progressive du rayon
@@ -858,7 +1259,11 @@ function update() {
 }
 
 // Vérifier et gérer les événements de lave
+// Vérifier et gérer les événements de lave
 function checkLavaEvent() {
+    // Pas de lave en mode Ultra Boost
+    if (ultraBoostMode) return;
+    
     if (score === 10 || (score > 10 && score % 10 === 0)) {
         // Pause le jeu
         gamePaused = true;
@@ -866,10 +1271,12 @@ function checkLavaEvent() {
         if (score === 10) {
             pauseMessage = 'LA LAVE ARRIVE !';
             lavaActive = true;
-            lavaHeight = 30;
+            // Hardcore 2.0: lave monte de 40 au lieu de 30
+            lavaHeight = hardcore2Mode ? 40 : 30;
         } else {
             pauseMessage = 'LA LAVE MONTE !';
-            lavaHeight += 30;
+            // Hardcore 2.0: lave monte de 40 au lieu de 30
+            lavaHeight += hardcore2Mode ? 40 : 30;
         }
         
         // Forcer la gravité vers le haut pour éviter la lave
@@ -1420,6 +1827,50 @@ function draw() {
         ctx.fill();
     });
     
+    // Dessiner les cercles de danger (mode danger)
+    dangerCircles.forEach(circle => {
+        const pulse = Math.sin(Date.now() / 150) * 0.3 + 0.7;
+        
+        // Aura externe rouge pulsante
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = '#ff0000';
+        ctx.fillStyle = `rgba(255, 0, 0, ${pulse * 0.3})`;
+        ctx.beginPath();
+        ctx.arc(circle.x, circle.y, circle.radius + 10, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Cercle principal rouge avec dégradé
+        const circleGradient = ctx.createRadialGradient(
+            circle.x, circle.y, 0,
+            circle.x, circle.y, circle.radius
+        );
+        circleGradient.addColorStop(0, '#ff4444');
+        circleGradient.addColorStop(0.7, '#ff0000');
+        circleGradient.addColorStop(1, '#aa0000');
+        
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = '#ff0000';
+        ctx.fillStyle = circleGradient;
+        ctx.beginPath();
+        ctx.arc(circle.x, circle.y, circle.radius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Bordure rouge vif
+        ctx.strokeStyle = '#ff6666';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        // Symbole de danger au centre (crâne simplifié)
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `${circle.radius * 0.8}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💀', circle.x, circle.y);
+        
+        ctx.shadowBlur = 0;
+    });
+    
     // Dessiner les power-ups
     powerUps.forEach(powerUp => {
         if (powerUp.collected) return;
@@ -1763,11 +2214,21 @@ function gameOver() {
     gameRunning = false;
     gameEnded = true;
     
-    // Calculer et ajouter les pièces gagnées
-    const coinsEarned = calculateCoinsEarned(score, difficultyName);
-    if (coinsEarned > 0 && !canvas.hasAttribute('data-coins-awarded')) {
-        canvas.setAttribute('data-coins-awarded', 'true');
-        addCoins(coinsEarned);
+    // Ne donner de récompenses que si ce n'est PAS un mode spécial
+    if (!isSpecialMode) {
+        // Calculer et ajouter les pièces gagnées
+        const coinsEarned = calculateCoinsEarned(score, difficultyName);
+        if (coinsEarned > 0 && !canvas.hasAttribute('data-coins-awarded')) {
+            canvas.setAttribute('data-coins-awarded', 'true');
+            addCoins(coinsEarned);
+        }
+        
+        // Calculer et ajouter les trophées gagnés
+        const trophiesEarned = calculateTrophiesEarned(score, difficultyName);
+        if (trophiesEarned > 0 && !canvas.hasAttribute('data-trophies-awarded')) {
+            canvas.setAttribute('data-trophies-awarded', 'true');
+            addTrophies(trophiesEarned);
+        }
     }
 }
 
@@ -1803,6 +2264,16 @@ function drawGameOver() {
             ctx.shadowBlur = 15;
             ctx.font = 'bold 30px Poppins, Arial';
             ctx.fillText('🪙 +' + coinsEarned + ' pièces gagnées !', canvas.width / 2, canvas.height / 2 + 50);
+        }
+        
+        // Afficher les trophées gagnés
+        const trophiesEarned = calculateTrophiesEarned(score, difficultyName);
+        if (trophiesEarned > 0) {
+            ctx.fillStyle = '#ffaa00';
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 15;
+            ctx.font = 'bold 28px Poppins, Arial';
+            ctx.fillText('🏆 +' + trophiesEarned + ' trophées !', canvas.width / 2, canvas.height / 2 + 85);
         }
         
         ctx.font = '24px Poppins, Arial';
@@ -1847,6 +2318,16 @@ function drawGameOver() {
             ctx.fillText('🪙 +' + coinsEarned + ' pièces gagnées !', canvas.width / 2, canvas.height / 2 + 30);
         }
         
+        // Afficher les trophées gagnés
+        const trophiesEarned = calculateTrophiesEarned(score, difficultyName);
+        if (trophiesEarned > 0) {
+            ctx.fillStyle = '#ffaa00';
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 15;
+            ctx.font = 'bold 30px Poppins, Arial';
+            ctx.fillText('🏆 +' + trophiesEarned + ' trophées !', canvas.width / 2, canvas.height / 2 + 65);
+        }
+        
         ctx.font = '28px Poppins, Arial';
         ctx.fillStyle = '#00ff00';
         ctx.shadowColor = '#00ff00';
@@ -1878,6 +2359,7 @@ function restartGame() {
     canvas.removeAttribute('data-hardcore-timeout');
     gameEnded = false;
     hardcoreMode = false;
+    hardcore2Mode = false;
     document.body.className = ''; // Réinitialiser la couleur de fond
     gameContainer.style.display = 'none';
     welcomeScreen.style.display = 'flex';
@@ -1889,6 +2371,7 @@ function restartGame() {
     particles = [];
     powerUps = [];
     bombs = [];
+    dangerCircles = [];
     score = 0;
     gameSpeed = 3;
     baseGameSpeed = 3;
@@ -1900,6 +2383,9 @@ function restartGame() {
     lavaActive = false;
     gamePaused = false;
     pauseMessage = '';
+    dangerMode = false;
+    ultraBoostMode = false;
+    isSpecialMode = false;
     frozenTime = 0;
     shieldActive = false;
     shieldTime = 0;
@@ -1910,4 +2396,10 @@ function restartGame() {
     ghostActive = false;
     ghostTime = 0;
     gameRunning = false;
+    
+    // Mettre à jour l'affichage des pièces et trophées
+    coins = parseInt(localStorage.getItem('damsCoins')) || 0;
+    trophies = parseInt(localStorage.getItem('damsTrophies')) || 0;
+    updateCoinsDisplay();
+    updateTrophiesDisplay();
 }

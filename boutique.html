@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAMS - Boutique</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Bouton retour -->
+        <button class="back-button" id="backButton" style="font-size: 24px; padding: 15px 30px;">← Retour</button>
+
+        <h1 class="game-title" style="margin-top: 20px;">🛒 BOUTIQUE</h1>
+        
+        <!-- Affichage des pièces -->
+        <div class="stats-container" style="position: absolute; top: 30px; right: 30px;">
+            <div class="stat-box">
+                <span class="coin-icon">🪙</span>
+                <span class="coin-count" id="coinCount">0</span>
+            </div>
+        </div>
+
+        <!-- Contenu de la boutique (vide pour le moment) -->
+        <div class="shop-content">
+            <p style="color: white; font-size: 24px; text-align: center; margin-top: 100px;">
+                Boutique en construction...
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Charger les données
+        let coins = parseInt(localStorage.getItem('damsCoins')) || 0;
+
+        // Afficher les stats
+        document.getElementById('coinCount').textContent = coins;
+
+        // Bouton retour
+        document.getElementById('backButton').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

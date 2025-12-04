@@ -13,29 +13,54 @@
             <p class="welcome-text">Bienvenue !</p>
             
             <button class="help-button" id="helpButton">?</button>
+            <button class="mode-button" id="modeButton">🎮</button>
             <button class="avatar-button" id="avatarButton">👤</button>
+            <button class="shop-button" id="shopButton">🛒</button>
             
             <div class="coins-display" id="coinsDisplay">
                 <span class="coin-icon">🪙</span>
                 <span class="coin-count" id="coinCount">0</span>
             </div>
             
+            <div class="trophies-display" id="trophiesDisplay">
+                <span class="trophy-icon">🏆</span>
+                <span class="trophy-count" id="trophyCount">0</span>
+            </div>
+            
             <div class="difficulty-selection">
                 <h2 class="difficulty-title">Choisissez votre niveau :</h2>
                 <button class="difficulty-button easy" data-speed="3">Facile</button>
                 <button class="difficulty-button medium" data-speed="4">Moyen</button>
-                <button class="difficulty-button hard" data-speed="5" data-cost="10" id="hardButton">
+                <button class="difficulty-button hard" data-speed="5" data-trophy-cost="10" id="hardButton">
                     <span class="button-text">Difficile</span>
-                    <span class="button-lock" style="display: none;">🔒 10🪙</span>
+                    <span class="button-lock" style="display: none;">🔒 10🏆</span>
                 </button>
-                <button class="difficulty-button impossible" data-speed="6" data-cost="15" id="impossibleButton">
+                <button class="difficulty-button impossible" data-speed="6" data-trophy-cost="15" id="impossibleButton">
                     <span class="button-text">Impossible</span>
-                    <span class="button-lock" style="display: none;">🔒 15🪙</span>
+                    <span class="button-lock" style="display: none;">🔒 15🏆</span>
                 </button>
-                <button class="difficulty-button hardcore" data-speed="6" data-hardcore="true" data-cost="20" id="hardcoreButton">
+                <button class="difficulty-button hardcore" data-speed="6" data-hardcore="true" data-trophy-cost="20" id="hardcoreButton">
                     <span class="button-text">💀 HARDCORE 💀</span>
-                    <span class="button-lock" style="display: none;">🔒 20🪙</span>
+                    <span class="button-lock" style="display: none;">🔒 20🏆</span>
                 </button>
+            </div>
+        </div>
+        
+        <!-- Modal Modes -->
+        <div class="mode-modal" id="modeModal" style="display: none;">
+            <div class="mode-content">
+                <button class="close-button" id="closeModeButton">×</button>
+                <h2>🎮 Modes Spéciaux</h2>
+                <p class="mode-intro">Sélectionnez un mode débloqué pour commencer !</p>
+                
+                <div class="special-modes-grid">
+                    <button class="mode-card" data-speed="7" data-mystery="true" id="mysteryModeCard" style="display: none;">
+                        <div class="mode-icon">❓</div>
+                        <h3>MODE ....</h3>
+                        <p class="mode-description">Mode mystérieux ultra-rapide</p>
+                        <p class="mode-stats">Vitesse: 7 | Gains: 0🪙 0🏆</p>
+                    </button>
+                </div>
             </div>
         </div>
         
@@ -52,60 +77,60 @@
                             <div class="skin-preview" style="background: #00ff00;"></div>
                             <p>🟢 Classique</p>
                         </div>
-                        <div class="skin-card" data-skin="fire" data-cost="10">
+                        <div class="skin-card" data-skin="fire" data-coin-cost="3">
                             <div class="skin-preview" style="background: #ff4500;"></div>
                             <p>🔥 Feu</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="ice" data-cost="10">
+                        <div class="skin-card" data-skin="ice" data-coin-cost="3">
                             <div class="skin-preview" style="background: #00ffff;"></div>
                             <p>❄️ Glace</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="gold" data-cost="10">
+                        <div class="skin-card" data-skin="gold" data-coin-cost="3">
                             <div class="skin-preview" style="background: #ffd700;"></div>
                             <p>⭐ Or</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="rainbow" data-cost="20">
+                        <div class="skin-card" data-skin="rainbow" data-coin-cost="3">
                             <div class="skin-preview" style="background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet);"></div>
                             <p>🌈 Arc-en-ciel</p>
-                            <span class="skin-lock" style="display: none;">🔒 20🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="shadow" data-cost="10">
+                        <div class="skin-card" data-skin="shadow" data-coin-cost="3">
                             <div class="skin-preview" style="background: #2c2c2c;"></div>
                             <p>🌑 Ombre</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="electric" data-cost="10">
+                        <div class="skin-card" data-skin="electric" data-coin-cost="3">
                             <div class="skin-preview" style="background: #ffff00;"></div>
                             <p>⚡ Électrique</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="toxic" data-cost="10">
+                        <div class="skin-card" data-skin="toxic" data-coin-cost="3">
                             <div class="skin-preview" style="background: #7fff00;"></div>
                             <p>☢️ Toxique</p>
-                            <span class="skin-lock" style="display: none;">🔒 10🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="crystal" data-cost="20">
+                        <div class="skin-card" data-skin="crystal" data-coin-cost="3">
                             <div class="skin-preview" style="background: linear-gradient(45deg, #ff00ff, #00ffff);"></div>
                             <p>💎 Cristal</p>
-                            <span class="skin-lock" style="display: none;">🔒 20🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="blood" data-cost="20">
+                        <div class="skin-card" data-skin="blood" data-coin-cost="3">
                             <div class="skin-preview" style="background: #8b0000;"></div>
                             <p>🩸 Sang</p>
-                            <span class="skin-lock" style="display: none;">🔒 20🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="ocean" data-cost="20">
+                        <div class="skin-card" data-skin="ocean" data-coin-cost="3">
                             <div class="skin-preview" style="background: #1e90ff;"></div>
                             <p>🌊 Océan</p>
-                            <span class="skin-lock" style="display: none;">🔒 20🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
-                        <div class="skin-card" data-skin="lava" data-cost="20">data-cost="20">
+                        <div class="skin-card" data-skin="lava" data-coin-cost="3">
                             <div class="skin-preview" style="background: linear-gradient(45deg, #ff4500, #ff8c00);"></div>
                             <p>🌋 Lave</p>
-                            <span class="skin-lock" style="display: none;">🔒 20🪙</span>
+                            <span class="skin-lock" style="display: none;">🔒 3🪙</span>
                         </div>
                     </div>
                     <button class="equip-button" id="equipButton">Équiper cet avatar</button>
@@ -156,6 +181,7 @@
         </div>
         
         <div class="game-container" id="gameContainer" style="display: none;">
+            <div class="mode-display" id="modeDisplay"></div>
             <canvas id="gameCanvas"></canvas>
         </div>
     </div>
