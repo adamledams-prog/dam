@@ -963,7 +963,7 @@ function createPowerUp() {
 
 // Créer un cercle de danger (mode danger)
 function createDangerCircle() {
-    const radius = Math.random() * 20 + 20; // Rayon entre 20 et 40
+    const radius = Math.random() * 10 + 5; // Rayon entre 5 et 15
     const yPos = Math.random() * (canvas.height - 200) + 100; // Position Y aléatoire
     
     dangerCircles.push({
@@ -1145,7 +1145,7 @@ function update() {
     }
     
     // Créer des cercles de danger (mode danger uniquement)
-    if (dangerMode && Math.random() < 0.015) {
+    if (dangerMode && Math.random() < 0.008) {
         createDangerCircle();
     }
     
